@@ -86,7 +86,7 @@ parallel since M48 (`Config/testthat/parallel`, slowest files first):
 ~27s with `TESTTHAT_CPUS=8`, ~81s serial — **always prefix suite runs
 with `TESTTHAT_CPUS=8`** (testthat defaults to 2 workers without it).
 `check()` still runs the full suite *and* examples, and
-[`covr::package_coverage()`](http://covr.r-lib.org/reference/package_coverage.md)
+[`covr::package_coverage()`](https://covr.r-lib.org/reference/package_coverage.html)
 runs the suite *again* — so `test()` → `check()` → `coverage()` at one
 gate executes the suite ~3×. Vignette rebuild is now cheap: eight of the
 nine vignettes are **precomputed** (CRAN 2026-07-05 flagged the old
@@ -217,26 +217,18 @@ no longer deferred. Oblique rotation shipped M90 as a non-default
 
 ## Project tracking (cairn)
 
-This repo uses the cairn plugin. **Before acting on any request,
-classify it and route** — the tracking rulebook only loads once a cairn
-skill fires, so starting work in plain conversation silently bypasses
-the work tiers and the git model. Classify first:
+This repo uses the cairn plugin. Work goes through its `/cairn` skill:
 
-- **Trivial** (no runtime surface — typo, comment, tracking edit):
-  commit directly to master.
-- **User-visible bug**: invoke `/hotfix`.
-- **New work, a design decision, or more than one sitting**: invoke
-  `/milestone-plan` (then `/milestone-implement` → `/milestone-review`).
-- **Status, “what’s next”, or unsure which tier**: invoke `/milestone`.
-- **Never implement code on master** outside a milestone/hotfix branch;
-  nothing reaches master without the user’s explicit approval at the
-  review gate.
+- **Any request**: `/cairn start`. It handles a trivial edit itself (no
+  runtime surface: a typo, a comment, a ROADMAP row), and it plans
+  anything else on a branch and takes it to review.
+- **Work in flight**: `/cairn resume` picks it up, and `/cairn review`
+  ships it.
+- **Status or “what’s next”**: `/cairn status`.
 
-Whenever the request is anything but trivial, invoke the skill *first*
-so the full rulebook (the plugin’s `skills/shared/tracking-rules.md`)
-and its conduct load — do not reconstruct the rules here from memory.
-All project state lives under `cairn/` (**Architecture → DESIGN · Status
-→ ROADMAP · Tasks → milestone files · Decisions → DECISIONS · History →
-archive + git**); never record status or TODOs in this file. Claude’s
-persistent memory never holds project state; `cairn/` files win any
-conflict.
+Never build on the default branch. Nothing reaches it without the user’s
+approval at the merge question, or for a trivial edit their request.
+
+Candidates are in `cairn/ROADMAP.md`, and the toolchain commands are in
+`cairn/PROFILE.md`. Plans live outside the repo, in the home folder that
+`/cairn status` prints. Never record status or TODOs in this file.
