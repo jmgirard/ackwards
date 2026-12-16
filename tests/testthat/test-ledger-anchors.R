@@ -41,4 +41,5 @@ test_that("a missing DECISIONS.md is named, not reported as missing D-entries", 
   problems <- env$check_ledger_anchors(fake)
 
   expect_true(any(grepl("DECISIONS.md not found at", problems)))
+  expect_false(any(grepl("D-entry not found", problems)))
 })
