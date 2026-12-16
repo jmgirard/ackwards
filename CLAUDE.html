@@ -72,7 +72,7 @@
 </div>
 <div class="section level2">
 <h2 id="resolved-defaults">Resolved defaults<a class="anchor" aria-label="anchor" href="#resolved-defaults"></a></h2>
-<p>High-stakes defaults (varimax rotation, <code>cor = "pearson"</code>, <code>tenBerge</code> scoring, WLSMV for ordinal ESEM, <code>k_max</code> required, <code>align_signs</code>, <code>keep_scores</code>/<code>keep_fits = FALSE</code>, <code>redundancy_phi</code> auto-resolve, <code>redundancy_criterion = "direct"</code>) and their full rationale live in <code>cairn/DESIGN.md</code> §9 + <code>cairn/DECISIONS.md</code>. Announce auto-resolved choices loudly (IP6); never change these silently.</p>
+<p>High-stakes defaults (varimax rotation, <code>cor = "pearson"</code>, <code>tenBerge</code> scoring, WLSMV for ordinal ESEM, <code>k_max</code> required, <code>align_signs</code>, <code>keep_scores</code>/<code>keep_fits = FALSE</code>, <code>redundancy_phi</code> auto-resolve, <code>redundancy_criterion = "direct"</code>) and their full rationale live in <code>cairn/DESIGN.md</code> §9 + <code>cairn/archive/DECISIONS.md</code>. Announce auto-resolved choices loudly (IP6); never change these silently.</p>
 </div>
 <div class="section level2">
 <h2 id="dependencies">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies"></a></h2>
@@ -104,7 +104,7 @@
 <li>The whole gate above is one command: <code>Rscript tools/dod-gate.R</code> (M48) — check → coverage → style → lint → pkgdown, serial, one process, non-zero exit on any failure.</li>
 <li>Public-facing change reflected in NEWS.md and (if user-visible) the relevant <code>@examples</code>/vignette.</li>
 <li>
-<strong>Milestone/hotfix tracking is cairn’s now</strong> (see the <em>Project tracking (cairn)</em> section below): status lives in <code>cairn/ROADMAP.md</code>, task/work-log detail in the milestone file, decisions in <code>cairn/DECISIONS.md</code>, finished-milestone history in <code>cairn/milestones/archive/</code> + git. Pre-cairn milestone history (M1–M53) is entombed in <code>cairn/legacy/MILESTONES.md</code>. Do not re-introduce a milestone index or status slot in this file.</li>
+<strong>Milestone/hotfix tracking is cairn’s now</strong> (see the <em>Project tracking (cairn)</em> section below): status lives in <code>cairn/ROADMAP.md</code>, task/work-log detail in the milestone file, decisions in <code>cairn/archive/DECISIONS.md</code>, finished-milestone history in <code>cairn/archive/milestones/archive/</code> + git. Pre-cairn milestone history (M1–M53) is entombed in <code>cairn/legacy/MILESTONES.md</code>. Do not re-introduce a milestone index or status slot in this file.</li>
 </ul></div>
 <div class="section level2">
 <h2 id="git">Git<a class="anchor" aria-label="anchor" href="#git"></a></h2>
@@ -126,7 +126,7 @@
 </ul></div>
 <div class="section level2">
 <h2 id="out-of-scope">Out of scope<a class="anchor" aria-label="anchor" href="#out-of-scope"></a></h2>
-<p>EAP scoring (declined M28) and higher-order SEM / Schmid-Leiman are out of scope — rationale in <code>cairn/DESIGN.md</code> §2 + <code>cairn/DECISIONS.md</code> (D-007). (Bootstrap skip-level edge CIs shipped M47 as <code><a href="reference/boot_edges.html">boot_edges()</a></code>; no longer deferred. Oblique rotation shipped M90 as a non-default <code>rotation</code> option, per D-034 and D-036.)</p>
+<p>EAP scoring (declined M28) and higher-order SEM / Schmid-Leiman are out of scope — rationale in <code>cairn/DESIGN.md</code> §2 + <code>cairn/archive/DECISIONS.md</code> (D-007). (Bootstrap skip-level edge CIs shipped M47 as <code><a href="reference/boot_edges.html">boot_edges()</a></code>; no longer deferred. Oblique rotation shipped M90 as a non-default <code>rotation</code> option, per D-034 and D-036.)</p>
 </div>
 <div class="section level2">
 <h2 id="project-tracking-cairn">Project tracking (cairn)<a class="anchor" aria-label="anchor" href="#project-tracking-cairn"></a></h2>

@@ -62,13 +62,13 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
   autoplot(sk)
 }
 #> ℹ Running parallel analysis (5 iterations, PC + FA)...
-#> ✔ Running parallel analysis (5 iterations, PC + FA)... [121ms]
+#> ✔ Running parallel analysis (5 iterations, PC + FA)... [62ms]
 #> 
 #> ℹ Running MAP and VSS...
-#> ✔ Running MAP and VSS... [168ms]
+#> ✔ Running MAP and VSS... [119ms]
 #> 
 #> ℹ Running Comparison Data (CD)...
-#> ✔ Running Comparison Data (CD)... [3.7s]
+#> ✔ Running Comparison Data (CD)... [2.1s]
 #> 
 
 # }
