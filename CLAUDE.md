@@ -40,7 +40,7 @@ never a refactor; trading off a GP requires stated justification.
 High-stakes defaults (varimax rotation, `cor = "pearson"`, `tenBerge` scoring, WLSMV for ordinal
 ESEM, `k_max` required, `align_signs`, `keep_scores`/`keep_fits = FALSE`, `redundancy_phi`
 auto-resolve, `redundancy_criterion = "direct"`) and their full rationale live in `cairn/DESIGN.md`
-§9 + `cairn/DECISIONS.md`. Announce auto-resolved choices loudly (IP6); never change these silently.
+§9 + `cairn/archive/DECISIONS.md`. Announce auto-resolved choices loudly (IP6); never change these silently.
 
 ## Dependencies
 
@@ -117,7 +117,7 @@ Scaffolding helpers: `usethis::use_r()`, `use_test()`, `use_package()`, `use_tes
 - Public-facing change reflected in NEWS.md and (if user-visible) the relevant `@examples`/vignette.
 - **Milestone/hotfix tracking is cairn's now** (see the *Project tracking (cairn)* section below):
   status lives in `cairn/ROADMAP.md`, task/work-log detail in the milestone file, decisions in
-  `cairn/DECISIONS.md`, finished-milestone history in `cairn/milestones/archive/` + git. Pre-cairn
+  `cairn/archive/DECISIONS.md`, finished-milestone history in `cairn/archive/milestones/archive/` + git. Pre-cairn
   milestone history (M1–M53) is entombed in `cairn/legacy/MILESTONES.md`. Do not re-introduce a
   milestone index or status slot in this file.
 
@@ -156,7 +156,7 @@ Repo-specific facts cairn does not know:
 ## Out of scope
 
 EAP scoring (declined M28) and higher-order SEM / Schmid-Leiman are out of
-scope — rationale in `cairn/DESIGN.md` §2 + `cairn/DECISIONS.md` (D-007). (Bootstrap skip-level edge CIs shipped M47 as
+scope — rationale in `cairn/DESIGN.md` §2 + `cairn/archive/DECISIONS.md` (D-007). (Bootstrap skip-level edge CIs shipped M47 as
 `boot_edges()`; no longer deferred. Oblique rotation shipped M90 as a non-default `rotation`
 option, per D-034 and D-036.)
 
