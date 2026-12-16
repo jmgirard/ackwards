@@ -3,7 +3,7 @@
 # locking. It rots -- four entries pointed at files that had moved under cairn/
 # months earlier -- and it can be widened too far: a blanket 'cairn/**' would
 # let a commit that breaks a departures-ledger anchor skip the very check that
-# catches it (tools/check-ledger-anchors.R reads cairn/DECISIONS.md,
+# catches it (tools/check-ledger-anchors.R reads cairn/archive/DECISIONS.md,
 # cairn/DESIGN.md and cairn/references/** from the source checkout).
 #
 # The golden test below (real repo state, expecting no problems) would pass
@@ -44,7 +44,9 @@ test_that("a widened pattern is caught even when a comment precedes it", {
   # Regression: the blanket pattern sits below a comment line, which the
   # original parser treated as the end of the list.
   problems <- checker_env()$check_ci_path_filters(fixture("comment-hidden"))
-  expect_true(any(grepl("match ledger-read path cairn/DECISIONS.md", problems)))
+  expect_true(any(grepl(
+    "match ledger-read path cairn/archive/DECISIONS.md", problems
+  )))
   expect_true(any(grepl("match ledger-read path cairn/references/", problems)))
 })
 
@@ -55,7 +57,9 @@ test_that("a literal path that no longer exists is caught", {
 
 test_that("a dropped cairn tracking entry is caught", {
   problems <- checker_env()$check_ci_path_filters(fixture("dropped-entry"))
-  expect_true(any(grepl("missing required cairn entries:.*cairn/milestones/\\*\\*", problems)))
+  expect_true(any(grepl(
+    "missing required cairn entries:.*cairn/archive/milestones/\\*\\*", problems
+  )))
 })
 
 test_that("a deleted block is caught", {
@@ -86,21 +90,24 @@ test_that("the parser recovers every entry, skipping comments and blanks", {
   # Nine real entries plus the blanket one written below the comment.
   expect_length(pats, 10L)
   expect_true("cairn/**" %in% pats)
-  expect_true("cairn/reviews/**" %in% pats)
+  expect_true("cairn/archive/reviews/**" %in% pats)
 })
 
 test_that("the glob matcher follows GitHub's paths-ignore semantics", {
   m <- checker_env()$ci_glob_matches
 
   # `**` spans directory separators; `*` does not.
-  expect_true(m("cairn/**", "cairn/DECISIONS.md"))
+  expect_true(m("cairn/**", "cairn/archive/DECISIONS.md"))
   expect_true(m("cairn/**", "cairn/references/goldberg2006.md"))
   expect_false(m("cairn/*", "cairn/references/goldberg2006.md"))
 
   # Patterns match the whole path, not a prefix -- the check's clause 3 would
   # be vacuous if a narrow pattern matched a ledger-read path by prefix.
-  expect_true(m("cairn/milestones/**", "cairn/milestones/archive/M77.md"))
-  expect_false(m("cairn/milestones/**", "cairn/DECISIONS.md"))
+  expect_true(m(
+    "cairn/archive/milestones/**",
+    "cairn/archive/milestones/archive/M77-near-redundant-band.md"
+  ))
+  expect_false(m("cairn/archive/milestones/**", "cairn/archive/DECISIONS.md"))
   expect_false(m("cairn/ROADMAP.md", "cairn/ROADMAP.md.bak"))
 
   # A literal dot is a dot, not a regex wildcard.

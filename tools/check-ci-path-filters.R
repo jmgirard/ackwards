@@ -9,8 +9,8 @@
 #      how the filter silently stopped covering the tracking files.
 #   2. Every block ignores the same six cairn tracking paths. Copy-drift
 #      between the identical blocks is what let clause 1 rot unnoticed.
-#   3. No pattern matches cairn/DECISIONS.md, cairn/DESIGN.md, or anything
-#      under cairn/references/. tools/check-ledger-anchors.R reads those from
+#   3. No pattern matches cairn/archive/DECISIONS.md, cairn/DESIGN.md, or
+#      anything under cairn/references/. tools/check-ledger-anchors.R reads those from
 #      the source checkout, so ignoring them would let a commit that breaks an
 #      anchor skip the checker built to catch it.
 #
@@ -33,13 +33,13 @@ REQUIRED_BLOCKS <- c(
 )
 
 REQUIRED_CAIRN <- c(
-  "cairn/ROADMAP.md", "cairn/LESSONS.md", "cairn/PROFILE.md",
-  "cairn/milestones/**", "cairn/legacy/**", "cairn/reviews/**"
+  "cairn/ROADMAP.md", "cairn/archive/LESSONS.md", "cairn/PROFILE.md",
+  "cairn/archive/milestones/**", "cairn/legacy/**", "cairn/archive/reviews/**"
 )
 
 # Paths read by tools/check-ledger-anchors.R from the source checkout.
 LEDGER_READ <- c(
-  "cairn/DECISIONS.md", "cairn/DESIGN.md",
+  "cairn/archive/DECISIONS.md", "cairn/DESIGN.md",
   "cairn/references/source-departures.md", "cairn/references/goldberg2006.md"
 )
 

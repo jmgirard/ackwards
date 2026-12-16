@@ -31,11 +31,16 @@ check_ledger_anchors <- function(root = ".") {
   }
 
   # D-0NN -> "### D-0NN" heading in DECISIONS.md
-  dec <- file.path(root, "cairn", "DECISIONS.md")
-  dec_lines <- if (file.exists(dec)) readLines(dec, warn = FALSE) else character(0)
-  for (d in hits("D-[0-9]{3}")) {
-    if (!any(grepl(paste0("^### ", d, "\\b"), dec_lines))) {
-      problems <- c(problems, paste0("D-entry not found in DECISIONS.md: ", d))
+  dec <- file.path(root, "cairn", "archive", "DECISIONS.md")
+  if (!file.exists(dec)) {
+    # One message for the moved file, not one per cited D-entry.
+    problems <- c(problems, paste0("DECISIONS.md not found at ", dec))
+  } else {
+    dec_lines <- readLines(dec, warn = FALSE)
+    for (d in hits("D-[0-9]{3}")) {
+      if (!any(grepl(paste0("^### ", d, "\\b"), dec_lines))) {
+        problems <- c(problems, paste0("D-entry not found in DECISIONS.md: ", d))
+      }
     }
   }
 

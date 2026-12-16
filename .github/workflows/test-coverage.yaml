@@ -7,7 +7,7 @@ on:
     #
     # Kept byte-identical to R-CMD-check.yaml's filter, which is the stricter
     # of the two: that workflow runs tools/check-ledger-anchors.R over the
-    # source checkout, so it must not ignore cairn/DECISIONS.md,
+    # source checkout, so it must not ignore cairn/archive/DECISIONS.md,
     # cairn/DESIGN.md, or cairn/references/**. Nothing here reads those, but
     # four copies of this list drifting apart is how the four dead entries
     # this replaces survived unnoticed. Edit both files together.
@@ -16,11 +16,11 @@ on:
       - 'cran-comments.md'
       - '.claude/**'
       - 'cairn/ROADMAP.md'
-      - 'cairn/LESSONS.md'
+      - 'cairn/archive/LESSONS.md'
       - 'cairn/PROFILE.md'
-      - 'cairn/milestones/**'
+      - 'cairn/archive/milestones/**'
       - 'cairn/legacy/**'
-      - 'cairn/reviews/**'
+      - 'cairn/archive/reviews/**'
   pull_request:
     branches: [main, master]
     # Identical to the push filter above.
@@ -29,11 +29,11 @@ on:
       - 'cran-comments.md'
       - '.claude/**'
       - 'cairn/ROADMAP.md'
-      - 'cairn/LESSONS.md'
+      - 'cairn/archive/LESSONS.md'
       - 'cairn/PROFILE.md'
-      - 'cairn/milestones/**'
+      - 'cairn/archive/milestones/**'
       - 'cairn/legacy/**'
-      - 'cairn/reviews/**'
+      - 'cairn/archive/reviews/**'
 
 name: test-coverage.yaml
 

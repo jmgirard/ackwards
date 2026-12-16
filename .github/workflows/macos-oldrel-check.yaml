@@ -32,11 +32,11 @@ on:
       - 'cran-comments.md'
       - '.claude/**'
       - 'cairn/ROADMAP.md'
-      - 'cairn/LESSONS.md'
+      - 'cairn/archive/LESSONS.md'
       - 'cairn/PROFILE.md'
-      - 'cairn/milestones/**'
+      - 'cairn/archive/milestones/**'
       - 'cairn/legacy/**'
-      - 'cairn/reviews/**'
+      - 'cairn/archive/reviews/**'
   workflow_dispatch:
 
 name: macos-oldrel-check.yaml
