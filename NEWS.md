@@ -6,9 +6,10 @@
   read internal parts of lavaan's fitted objects, which are due to change in
   lavaan 2.0. Results do not change, and a default fit takes the same time.
   With `keep_fits = TRUE` and the WLSMV or ULSMV estimator, `ackwards()` is
-  slower (for example, 177 seconds instead of 142 for a polychoric fit of 50
-  items to 5 levels). The extra time keeps the raw data in the stored fits,
-  so functions such as `lavaan::lavPredict()` still work on them.
+  slower than before (for example, 177 seconds instead of 142 for a
+  polychoric fit of 50 items to 5 levels). It now fits every level from the
+  raw data there, so that functions such as `lavaan::lavPredict()` still work
+  on the stored fits.
 
 # ackwards 0.3.0
 
