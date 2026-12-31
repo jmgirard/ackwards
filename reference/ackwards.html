@@ -272,7 +272,8 @@ per-observation scores are stored in <code>x$scores</code> as a named list of
 <dt id="arg-keep-fits">keep_fits<a class="anchor" aria-label="anchor" href="#arg-keep-fits"></a></dt>
 <dd><p>Logical. Store raw engine fit objects? Default <code>FALSE</code>.
 When <code>TRUE</code>, the per-level fit objects (psych or lavaan) are stored in
-<code>x$fits</code> as a named list indexed by level.</p></dd>
+<code>x$fits</code> as a named list indexed by level. For ESEM under WLSMV or ULSMV
+this makes the fit slower (see <em>Performance</em> below).</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
@@ -402,14 +403,17 @@ large. Both are recomputable from the stored <code>r</code> matrix.</p></li>
 
 
 <p>The ESEM engine fits a separate <code>lavaan</code> model at every level 1..<code>k_max</code>.
-For ordinal data (<code>cor = "polychoric"</code>, WLSMV) lavaan derives costly sample
-statistics from the raw data. Those are the thresholds, the polychoric
+Under WLSMV and ULSMV, lavaan derives costly sample statistics from the raw
+data. With <code>cor = "polychoric"</code>, those are the thresholds, the polychoric
 correlation matrix, and the asymptotic weight matrix. They depend only on
 the data, not on the number of factors. So they are <strong>computed once</strong> at
 the first level and <strong>reused</strong> for every deeper level, which gives
 identical solutions for much less work. This
 matters most when you have many items (hundreds), where recomputing those
-statistics at each level dominated the run time.</p>
+statistics at each level dominated the run time. With <code>keep_fits = TRUE</code>
+they are computed again at every level, because a lavaan fit made from
+reused statistics does not hold the raw data that <code><a href="https://rdrr.io/pkg/lavaan/man/lavPredict.html" class="external-link">lavaan::lavPredict()</a></code>
+needs.</p>
 <p>The per-level model fits are mutually independent and are dispatched through
 the <span class="pkg">future</span> framework when <span class="pkg">future.apply</span> is installed. By default
 the plan is sequential (no behaviour change). To run the levels in parallel,

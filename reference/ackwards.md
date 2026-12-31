@@ -201,7 +201,8 @@ ackwards(
 
   Logical. Store raw engine fit objects? Default `FALSE`. When `TRUE`,
   the per-level fit objects (psych or lavaan) are stored in `x$fits` as
-  a named list indexed by level.
+  a named list indexed by level. For ESEM under WLSMV or ULSMV this
+  makes the fit slower (see *Performance* below).
 
 - seed:
 
@@ -346,14 +347,18 @@ for output methods.
 ## Performance (ESEM, large item sets)
 
 The ESEM engine fits a separate `lavaan` model at every level
-1..`k_max`. For ordinal data (`cor = "polychoric"`, WLSMV) lavaan
-derives costly sample statistics from the raw data. Those are the
+1..`k_max`. Under WLSMV and ULSMV, lavaan derives costly sample
+statistics from the raw data. With `cor = "polychoric"`, those are the
 thresholds, the polychoric correlation matrix, and the asymptotic weight
 matrix. They depend only on the data, not on the number of factors. So
 they are **computed once** at the first level and **reused** for every
 deeper level, which gives identical solutions for much less work. This
 matters most when you have many items (hundreds), where recomputing
-those statistics at each level dominated the run time.
+those statistics at each level dominated the run time. With
+`keep_fits = TRUE` they are computed again at every level, because a
+lavaan fit made from reused statistics does not hold the raw data that
+[`lavaan::lavPredict()`](https://rdrr.io/pkg/lavaan/man/lavPredict.html)
+needs.
 
 The per-level model fits are mutually independent and are dispatched
 through the future framework when future.apply is installed. By default
