@@ -92,8 +92,9 @@ These are the project's standing priorities (owner-stated) and the recommended s
   engine at large p**, where lavaan re-deriving the polychoric matrix + asymptotic weight matrix
   (NACOV) at every level dominates. Both are addressed with reuse + `{future}` parallelism rather
   than Rcpp: M26 computes the ESEM sample statistics once (data-derived, level-independent) and
-  reuses them via `slotSampleStats=`, then dispatches the independent per-level fits through
-  `future.apply` (opt-in via `future::plan()`; serial fallback). Only consider Rcpp if profiling
+  reuses them through lavaan's public interface (`lavInspect()`, then `efa()`'s
+  `sample_cov`/`sample_th`/`wls_v`/`nacov`; raw data under `keep_fits = TRUE`), then dispatches the
+  independent per-level fits through `future.apply` (opt-in via `future::plan()`; serial fallback). Only consider Rcpp if profiling
   proves a remaining C-level bottleneck. Measure before optimizing.
 - **Safe, reproducible, and *loud* defaults.** (See §9.) The guiding rule: when the package makes
   a consequential automatic choice (correlation basis, `k`, rotation), it **announces it via cli**

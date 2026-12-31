@@ -157,7 +157,8 @@
 #'   (see [augment.ackwards()]).
 #' @param keep_fits Logical. Store raw engine fit objects? Default `FALSE`.
 #'   When `TRUE`, the per-level fit objects (psych or lavaan) are stored in
-#'   `x$fits` as a named list indexed by level.
+#'   `x$fits` as a named list indexed by level. For ESEM under WLSMV or ULSMV
+#'   this makes the fit slower (see *Performance* below).
 #' @param seed Integer seed for steps that start at random: every lavaan
 #'   rotation (ESEM) and psych's oblimin rotation for EFA. Both rotate from
 #'   several random starts and keep the best one. Without a seed, two oblimin
@@ -272,14 +273,17 @@
 #'
 #' @section Performance (ESEM, large item sets):
 #' The ESEM engine fits a separate `lavaan` model at every level 1..`k_max`.
-#' For ordinal data (`cor = "polychoric"`, WLSMV) lavaan derives costly sample
-#' statistics from the raw data. Those are the thresholds, the polychoric
+#' Under WLSMV and ULSMV, lavaan derives costly sample statistics from the raw
+#' data. With `cor = "polychoric"`, those are the thresholds, the polychoric
 #' correlation matrix, and the asymptotic weight matrix. They depend only on
 #' the data, not on the number of factors. So they are **computed once** at
 #' the first level and **reused** for every deeper level, which gives
 #' identical solutions for much less work. This
 #' matters most when you have many items (hundreds), where recomputing those
-#' statistics at each level dominated the run time.
+#' statistics at each level dominated the run time. With `keep_fits = TRUE`
+#' they are computed again at every level, because a lavaan fit made from
+#' reused statistics does not hold the raw data that [lavaan::lavPredict()]
+#' needs.
 #'
 #' The per-level model fits are mutually independent and are dispatched through
 #' the \pkg{future} framework when \pkg{future.apply} is installed. By default
