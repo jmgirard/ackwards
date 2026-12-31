@@ -2,22 +2,102 @@
 
 # ── Basic ESEM validity ────────────────────────────────────────────────────────
 
-test_that("sample-stats reuse argument matches the installed lavaan (0.7 rename)", {
+test_that("the reused-statistics arguments match the installed lavaan (0.7 rename)", {
   skip_if_not_installed("lavaan")
-  # lavaan 0.7 renamed slotSampleStats= to slot_sample_stats=; passing the wrong
-  # name errors at fit time and every k >= 2 level fails (k_eff = 1 abort).
-  # The chosen name must be a real formal of lavaan::lavaan() under whichever
-  # lavaan version is installed.
-  expect_true(.esem_ss_argname() %in% names(formals(lavaan::lavaan)))
+  # lavaan 0.7 renamed its arguments to snake_case (sample.cov= -> sample_cov=).
+  # The chosen names must be formals of the installed lavaan, except the
+  # rescaling, which is an option that lavaan takes through `...`.
+  stats <- list(cov = 1, th = 2, nobs = 3, wls_v = 4, nacov = 5)
+  arg_names <- grep("rescale", names(.esem_stats_args(stats, "x1")), invert = TRUE, value = TRUE)
+  lav_names <- c(names(formals(lavaan::lavaan)), names(formals(lavaan::efa)))
+  expect_identical(setdiff(arg_names, lav_names), character(0))
   # Both branches, pinned by explicit formals (version-independent):
   expect_identical(
-    .esem_ss_argname(c("model", "slot_sample_stats")),
-    "slot_sample_stats"
+    .esem_stats_args(stats, "x1", c("model", "sample_cov")),
+    list(
+      sample_cov = 1, sample_nobs = 3, wls_v = 4, nacov = 5,
+      sample_cov_rescale = FALSE, ov_names = "x1", sample_th = 2
+    )
   )
   expect_identical(
-    .esem_ss_argname(c("model", "slotSampleStats")),
-    "slotSampleStats"
+    .esem_stats_args(stats, "x1", c("model", "sample.cov")),
+    list(
+      sample.cov = 1, sample.nobs = 3, WLS.V = 4, NACOV = 5,
+      sample.cov.rescale = FALSE, ov.names = "x1", sample.th = 2
+    )
   )
+  # Continuous items have no thresholds.
+  stats$th <- NULL
+  expect_false("sample_th" %in% names(.esem_stats_args(stats, "x1", "sample_cov")))
+})
+
+test_that("levels that reuse the statistics equal levels fit from raw data", {
+  skip_if_not_installed("lavaan")
+  # keep_fits = TRUE fits every level from the raw data, so it is the reference.
+  # Not cached(): the two sides must be fit separately.
+  data <- list(polychoric = .make_ordinal_data(), pearson = .make_esem_data())
+  # Missing responses, so the two missing= rules give different statistics.
+  data <- lapply(data, function(d) {
+    d[1:10, 1] <- NA
+    d[21:30, 4] <- NA
+    d
+  })
+  # Record, for each deeper level, whether efa() was given the raw data.
+  real_efa <- lavaan::efa
+  real_formals <- names(formals(real_efa))
+  real_rot <- .esem_rotation_args
+  got_data <- logical(0)
+  local_mocked_bindings(
+    .esem_rotation_args = function(rotation) real_rot(rotation, real_formals),
+    .esem_lapply = function(X, FUN) lapply(X, FUN)
+  )
+  local_mocked_bindings(
+    efa = function(...) {
+      args <- list(...)
+      if (args$nfactors > 1L) got_data <<- c(got_data, !is.null(args$data))
+      do.call(real_efa, args)
+    },
+    .package = "lavaan"
+  )
+  fit <- function(cor, estimator, missing, keep_fits) {
+    suppressMessages(suppressWarnings(ackwards(
+      data[[cor]],
+      k_max = 3, engine = "esem", cor = cor, estimator = estimator,
+      missing = missing, keep_fits = keep_fits, seed = 1
+    )))
+  }
+  for (cor in names(data)) {
+    for (estimator in c("WLSMV", "ULSMV")) {
+      for (missing in c("pairwise", "listwise")) {
+        info <- paste(cor, estimator, missing)
+        got_data <- logical(0)
+        reused <- fit(cor, estimator, missing, FALSE)
+        expect_identical(got_data, c(FALSE, FALSE), info = info)
+        got_data <- logical(0)
+        raw <- fit(cor, estimator, missing, TRUE)
+        expect_identical(got_data, c(TRUE, TRUE), info = info)
+        expect_length(reused$levels, 3L)
+        expect_equal(reused$levels, raw$levels, tolerance = 1e-10, info = info)
+        expect_equal(reused$edges, raw$edges, tolerance = 1e-10, info = info)
+      }
+    }
+  }
+  # ML's statistics are cheap, so no level reuses them.
+  got_data <- logical(0)
+  fit("pearson", "ML", "listwise", FALSE)
+  expect_identical(got_data, c(TRUE, TRUE))
+})
+
+test_that("keep_fits = TRUE stores lavaan fits that still hold the raw data", {
+  skip_if_not_installed("lavaan")
+  d <- .make_ordinal_data()
+  x <- cached(ackwards(
+    d,
+    k_max = 2, engine = "esem", cor = "polychoric", keep_fits = TRUE, seed = 1
+  ))
+  fit <- x$fits[["2"]]
+  expect_equal(dim(lavaan::lavPredict(fit)), c(nrow(d), 2L))
+  expect_s3_class(suppressWarnings(lavaan::modindices(fit)), "data.frame")
 })
 
 test_that("ackwards() with method = 'esem' returns a valid ackwards object", {

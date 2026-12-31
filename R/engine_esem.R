@@ -13,13 +13,16 @@
 #   - Polychoric basis: for cor = "polychoric", ordered variables trigger WLSMV
 #
 # Performance (M26): the sample statistics lavaan derives from the raw data --
-# thresholds, the polychoric correlation matrix, and the (expensive) asymptotic
-# weight matrix NACOV/WLS.V -- are IDENTICAL across all levels (they depend only
-# on the data, estimator, and missing handling, never on nfactors/rotation). They
-# are therefore computed ONCE at the anchor level (k = 1) and reused for every
-# deeper level via lavaan's sample-stats slot argument (slot_sample_stats= in
-# lavaan >= 0.7, slotSampleStats= before; see .esem_ss_argname()), which skips the recompute
-# and yields bit-identical solutions. The per-level model fits are mutually
+# thresholds, the correlation or covariance matrix, and the (expensive)
+# asymptotic weight matrix NACOV/WLS.V -- are IDENTICAL across all levels (they
+# depend only on the data, estimator, and missing handling, never on
+# nfactors/rotation). Under WLSMV and ULSMV they are therefore computed ONCE at
+# the anchor level (k = 1), read with lavInspect() (.esem_read_stats()), and
+# passed to every deeper level in place of the raw data (.esem_stats_args()),
+# which skips the recompute and yields identical solutions. ML, MLR, and FIML
+# need no NACOV, so their levels all fit from the raw data. So do all levels
+# under keep_fits = TRUE, because a fit made from statistics holds no raw data
+# and lavPredict() fails on it. The per-level model fits are mutually
 # independent and are dispatched through .esem_lapply(), which parallelises via
 # future.apply when the user has set a future::plan() (serial otherwise).
 
@@ -38,20 +41,54 @@
   }
 }
 
-# lavaan 0.7 renamed lavaan()'s slot arguments to snake_case (slotSampleStats=
-# -> slot_sample_stats=) and its option parser rejects the old name outright.
-# Detect by capability (is the new name a formal of lavaan::lavaan()?), not by
-# version comparison, so a future rename fails the guard test rather than
-# silently breaking. DESCRIPTION supports lavaan >= 0.6-13, so both names must
-# keep working.
+# The sample statistics of one fit, read through lavaan's public interface. `th`
+# is NULL for continuous items. lavaan takes the item of each threshold from the
+# th.idx attribute.
+.esem_read_stats <- function(fit) {
+  sampstat <- lavaan::lavInspect(fit, "sampstat")
+  th <- NULL
+  if (!is.null(sampstat$th)) {
+    th <- unclass(sampstat$th)
+    attr(th, "th.idx") <- lavaan::lavInspect(fit, "th.idx")
+  }
+  list(
+    cov = unclass(sampstat$cov),
+    th = th,
+    nobs = lavaan::lavInspect(fit, "nobs"),
+    wls_v = unclass(lavaan::lavInspect(fit, "wls.v")),
+    nacov = unclass(lavaan::lavInspect(fit, "gamma"))
+  )
+}
+
+# The lavaan::efa() arguments that pass those statistics in place of the raw
+# data. lavaan 0.7 renamed its arguments to snake_case (sample.cov= ->
+# sample_cov=). Detect by capability (is the new name a formal of
+# lavaan::lavaan()?), not by version comparison. DESCRIPTION supports lavaan >=
+# 0.6-13, so both sets of names must keep working. The item names are passed
+# because efa() in 0.6-13 does not read them from the covariance matrix. The
+# rescaling is off because `cov` is already the matrix lavaan fitted.
 # lav_formals is a parameter (defaulting to the real thing) so both branches
 # are testable regardless of which lavaan version is installed.
-.esem_ss_argname <- function(lav_formals = names(formals(lavaan::lavaan))) {
-  if ("slot_sample_stats" %in% lav_formals) {
-    "slot_sample_stats"
-  } else {
-    "slotSampleStats"
+.esem_stats_args <- function(stats, item_names,
+                             lav_formals = names(formals(lavaan::lavaan))) {
+  args <- list(
+    sample_cov = stats$cov,
+    sample_nobs = stats$nobs,
+    wls_v = stats$wls_v,
+    nacov = stats$nacov,
+    sample_cov_rescale = FALSE,
+    ov_names = item_names
+  )
+  if (!is.null(stats$th)) args$sample_th <- stats$th
+  if (!"sample_cov" %in% lav_formals) {
+    old_names <- c(
+      sample_cov = "sample.cov", sample_nobs = "sample.nobs", wls_v = "WLS.V",
+      nacov = "NACOV", sample_cov_rescale = "sample.cov.rescale",
+      ov_names = "ov.names", sample_th = "sample.th"
+    )
+    names(args) <- unname(old_names[names(args)])
   }
+  args
 }
 
 # lavaan's rotation argument(s) for one level. The unrotated k = 1 level passes
@@ -77,9 +114,10 @@
 # fit, which would carry a duplicate NACOV per level and be costly to serialise
 # back from a parallel worker).
 #
-#   ss_in    -- NULL at the anchor level: fit from raw data and harvest the
-#               SampleStats slot (+ r_lv) for reuse. Non-NULL for deeper levels:
-#               reuse via slotSampleStats= (skip the polychoric/NACOV recompute).
+#   ss_in    -- sample statistics from .esem_read_stats() to fit from (skips
+#               the polychoric/NACOV recompute), or NULL to fit from raw data.
+#   read_ss  -- TRUE at the anchor level when deeper levels reuse its
+#               statistics: return them as `ss`.
 #   r_lv_in  -- pre-computed correlation matrix for tenBerge weights (continuous
 #               paths); NULL means extract from the fit (polychoric / FIML).
 #   rotation -- lavaan rotation for k >= 2 ("varimax", or the oblique
@@ -93,22 +131,24 @@
 #   list(status = "nonconverged", k, rot_failed, rot_starts)  -- the rotation
 .esem_fit_one <- function(k, data_df, estimator, cor, ordered_cols, lav_missing,
                           ss_in, r_lv_in, item_names, p, keep_fit,
-                          rotation = "varimax") {
+                          rotation = "varimax", read_ss = FALSE) {
   # No rotation needed for a single factor.
   rotate_k <- if (k == 1L) "none" else rotation
 
   efa_args <- list(
-    data      = data_df,
     nfactors  = k,
     rotation  = rotate_k,
     estimator = estimator,
-    ordered   = ordered_cols,
-    missing   = lav_missing
+    ordered   = ordered_cols
   )
-  # Reuse cached sample statistics for deeper levels (M26). lavaan uses the slot
-  # and skips recomputing thresholds / polychorics / NACOV. The argument name is
-  # lavaan-version-dependent (renamed in 0.7); see .esem_ss_argname().
-  if (!is.null(ss_in)) efa_args[[.esem_ss_argname()]] <- ss_in
+  # Fit from the anchor level's sample statistics when they are given (M26), so
+  # lavaan does not recompute thresholds / polychorics / NACOV. The missing-data
+  # rule is already applied in them.
+  efa_args <- if (is.null(ss_in)) {
+    c(efa_args, list(data = data_df, missing = lav_missing))
+  } else {
+    c(efa_args, .esem_stats_args(ss_in, item_names))
+  }
   # lavaan's rotation warnings are off by default (rotation.args$warn =
   # FALSE). Every rotation turns them on, so that its non-convergence reaches
   # the caller (M90 Decisions, finding F1; varimax since M098).
@@ -181,8 +221,8 @@
   )
   bad_resid <- if (!is.null(theta)) sum(diag(theta) <= 0) else 0L
 
-  # Harvest the SampleStats slot at the anchor level for downstream reuse.
-  harvested_ss <- if (is.null(ss_in)) fit@SampleStats else NULL
+  # Read the sample statistics at the anchor level for downstream reuse.
+  harvested_ss <- if (read_ss) .esem_read_stats(fit) else NULL
 
   # Extract correlation matrix for tenBerge weights.
   # Sources differ by path:
@@ -478,12 +518,16 @@ esem_levels <- function(data, k_max, estimator, cor,
     "listwise"
   }
 
-  # --- Phase 1: anchor level (k = 1) -- harvest sample stats + r_lv -----------
+  # Only WLSMV and ULSMV have statistics worth reusing, and stored fits must
+  # hold the raw data (see the header).
+  reuse_stats <- estimator %in% c("WLSMV", "ULSMV") && !keep_fits
+
+  # --- Phase 1: anchor level (k = 1) -- read sample stats + r_lv --------------
   anchor <- .esem_fit_one(
     1L, data_df, estimator, cor, ordered_cols, lav_missing,
     ss_in = NULL, r_lv_in = R_external,
     item_names = item_names, p = p, keep_fit = keep_fits,
-    rotation = rotation
+    rotation = rotation, read_ss = reuse_stats
   )
   if (anchor$status != "ok") { # nocov start
     # Anchor failed: nothing to build on. Warn and return empty; ackwards()
